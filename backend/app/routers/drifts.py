@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import ensure_device_writable, now_iso, row_to_dict
 
 router = APIRouter(tags=["漂移册"])
 
@@ -22,9 +22,8 @@ def list_drifts():
 @router.post("/漂移")
 def open_drift(body: DriftOpen):
     with db() as conn:
-        d = conn.execute("SELECT * FROM devices WHERE id=?", (body.device_id,)).fetchone()
-        if not d:
-            raise HTTPException(404, "设备不存在")
+        # 退役设备不得再登记漂移：统一 409；历史漂移行保留可旁读
+        d = ensure_device_writable(conn, body.device_id)
         ticket = conn.execute(
             "SELECT id FROM sync_tickets WHERE device_id=? ORDER BY id DESC LIMIT 1",
             (body.device_id,),

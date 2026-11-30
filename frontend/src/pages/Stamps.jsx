@@ -6,14 +6,14 @@ export default function Stamps() {
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState(1);
   const [err, setErr] = useState("");
-  const load = () => Promise.all([api("/写戳"), api("/设备")]).then(([a, b]) => { setRows(a); setDevices(b); if (b[0]) setDeviceId(b[0].id); }).catch((e) => setErr(String(e.message || e)));
+  const load = () => Promise.all([api("/写戳"), api("/设备")]).then(([a, b]) => { setRows(a); setDevices(b); const active = b.filter((d) => d.retired !== 1); if (active[0]) setDeviceId(active[0].id); }).catch((e) => setErr(String(e.message || e)));
   useEffect(() => { load(); }, []);
   return (
     <div>
       <h1>在途写戳</h1>
       <p className="muted">校时窗内业务写时间戳：跟旧钟还是跟新钟，看钟规。</p>
       <div className="row" style={{ marginTop: "0.8rem" }}>
-        <select value={deviceId} onChange={(e) => setDeviceId(Number(e.target.value))}>{devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <select value={deviceId} onChange={(e) => setDeviceId(Number(e.target.value))}>{devices.filter((d) => d.retired !== 1).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
         <button className="primary" onClick={() => api("/写戳", { method: "POST", body: JSON.stringify({ device_id: deviceId, payload: "现场事件" }) }).then(load).catch((e) => setErr(String(e.message || e)))}>写下一条戳</button>
       </div>
       <table style={{ marginTop: "1rem" }}>

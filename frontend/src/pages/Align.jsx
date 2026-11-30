@@ -19,9 +19,10 @@ export default function Align() {
   }, []);
 
   const stats = useMemo(() => {
-    if (!data) return { devices: 0, syncing: 0, openTickets: 0, pendingDrift: 0 };
+    if (!data) return { devices: 0, retired: 0, syncing: 0, openTickets: 0, pendingDrift: 0 };
     return {
       devices: (data.设备 || []).length,
+      retired: (data.设备 || []).filter((d) => d.retired === 1).length,
       syncing: (data.设备 || []).filter((d) => d.sync_state === "校时中").length,
       openTickets: (data.校时单 || []).filter((t) => t.status === "在途").length,
       pendingDrift: (data.漂移 || []).filter((d) => d.status === "待核").length,
@@ -56,7 +57,7 @@ export default function Align() {
 
       <div className="stat-row">
         <div className="card">
-          <div className="metric-label">在册设备</div>
+          <div className="metric-label">在册设备（含退役 {stats.retired}）</div>
           <div className="metric">{stats.devices}</div>
         </div>
         <div className="card">
@@ -88,9 +89,12 @@ export default function Align() {
               </thead>
               <tbody>
                 {devices.map((d) => (
-                  <tr key={d.id}>
+                  <tr key={d.id} className={d.retired === 1 ? "retired-row" : ""}>
                     <td>
-                      <div>{d.name}</div>
+                      <div>
+                        {d.name}
+                        {d.retired === 1 && <span className="badge warn" style={{ marginLeft: "0.4rem" }}>已退役</span>}
+                      </div>
                       <div className="muted" style={{ fontSize: "0.75rem" }}>
                         {d.note || "—"}
                       </div>

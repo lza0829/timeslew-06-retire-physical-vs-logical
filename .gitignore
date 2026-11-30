@@ -1,0 +1,10 @@
+.venv/
+**/__pycache__/
+*.pyc
+node_modules/
+dist/
+.npmcache/
+data/
+*.db
+*.db-wal
+*.db-shm

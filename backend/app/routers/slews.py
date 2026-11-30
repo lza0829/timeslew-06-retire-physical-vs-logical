@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import ensure_device_writable, now_iso, row_to_dict
 
 router = APIRouter(tags=["拧表轨"])
 
@@ -28,7 +28,7 @@ def run_slew(ticket_id: int, body: SlewTick):
         if t["mode"] != "缓变":
             raise HTTPException(409, "本单不是缓变模式")
         rules = conn.execute("SELECT * FROM clock_rules WHERE id=1").fetchone()
-        d = conn.execute("SELECT * FROM devices WHERE id=?", (t["device_id"],)).fetchone()
+        d = ensure_device_writable(conn, t["device_id"])
         remain = t["target_ms"] - d["local_ms"]
         delta = body.apply_ms if remain >= 0 else -body.apply_ms
         if abs(delta) > abs(remain):

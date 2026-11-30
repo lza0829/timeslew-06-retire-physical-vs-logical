@@ -35,7 +35,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
           local_ms INTEGER NOT NULL,
           drift_ppm INTEGER NOT NULL DEFAULT 0,
           sync_state TEXT NOT NULL DEFAULT '空闲',
-          note TEXT
+          note TEXT,
+          retired INTEGER NOT NULL DEFAULT 0,
+          retired_at TEXT
         );
         CREATE TABLE IF NOT EXISTS sources (
           id INTEGER PRIMARY KEY,
@@ -113,3 +115,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    # 轻量迁移：旧库 devices 表补退役列（逻辑退役形态）
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(devices)").fetchall()}
+    if "retired" not in existing:
+        conn.execute("ALTER TABLE devices ADD COLUMN retired INTEGER NOT NULL DEFAULT 0")
+    if "retired_at" not in existing:
+        conn.execute("ALTER TABLE devices ADD COLUMN retired_at TEXT")

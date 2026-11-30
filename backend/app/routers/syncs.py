@@ -2,7 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import ensure_device_writable, now_iso, row_to_dict
 
 router = APIRouter(tags=["校时单"])
 
@@ -24,10 +24,11 @@ def open_ticket(body: OpenSync):
     if body.mode not in ("步进", "缓变"):
         raise HTTPException(400, "mode 只能是 步进 或 缓变")
     with db() as conn:
-        device = conn.execute("SELECT * FROM devices WHERE id=?", (body.device_id,)).fetchone()
+        # 退役设备再开单：ensure_device_writable 统一回 409「设备已退役，拒绝写入」
+        device = ensure_device_writable(conn, body.device_id)
         source = conn.execute("SELECT * FROM sources WHERE id=?", (body.source_id,)).fetchone()
-        if not device or not source:
-            raise HTTPException(404, "设备或源钟不存在")
+        if not source:
+            raise HTTPException(404, "源钟不存在")
         if not source["reachable"]:
             raise HTTPException(409, "源钟不可达")
         open_n = conn.execute(

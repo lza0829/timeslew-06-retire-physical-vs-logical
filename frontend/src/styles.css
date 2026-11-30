@@ -202,3 +202,15 @@ select, input {
 @media (max-width: 720px) {
   .stat-row { grid-template-columns: 1fr; }
 }
+
+/* 逻辑退役：行保留但整体降权，明确「退役态」而非藏行 */
+.card.retired {
+  opacity: 0.72;
+  border-style: dashed;
+  border-color: #d9a39a;
+  background: #faf4f2;
+}
+tr.retired-row {
+  opacity: 0.75;
+  color: var(--muted);
+}

@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import device_projection, now_iso, row_to_dict
 
 router = APIRouter(tags=["对读屏"])
 
@@ -15,11 +15,11 @@ def align_view():
         stamps = [row_to_dict(r) for r in conn.execute("SELECT * FROM write_stamps ORDER BY id DESC LIMIT 20").fetchall()]
         drifts = [row_to_dict(r) for r in conn.execute("SELECT * FROM drift_rows ORDER BY id DESC LIMIT 20").fetchall()]
         bucket = [row_to_dict(r) for r in conn.execute("SELECT * FROM align_bucket ORDER BY id DESC LIMIT 30").fetchall()]
-        # refresh projections
+        # refresh projections；退役设备格保留但呈「已退役」，与设备详情同一口径
         for d in devices:
             conn.execute(
                 "INSERT INTO align_bucket(kind, ref_id, projection, at) VALUES (?,?,?,?)",
-                ("设备", d["id"], f"{d['name']}:{d['local_ms']}/{d['sync_state']}", now_iso()),
+                ("设备", d["id"], device_projection(d), now_iso()),
             )
         return {
             "设备": devices,

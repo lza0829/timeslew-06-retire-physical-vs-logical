@@ -6,14 +6,14 @@ export default function Drifts() {
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState(1);
   const [err, setErr] = useState("");
-  const load = () => Promise.all([api("/漂移"), api("/设备")]).then(([a, b]) => { setRows(a); setDevices(b); if (b[0]) setDeviceId(b[0].id); }).catch((e) => setErr(String(e.message || e)));
+  const load = () => Promise.all([api("/漂移"), api("/设备")]).then(([a, b]) => { setRows(a); setDevices(b); const active = b.filter((d) => d.retired !== 1); if (active[0]) setDeviceId(active[0].id); }).catch((e) => setErr(String(e.message || e)));
   useEffect(() => { load(); }, []);
   return (
     <div>
       <h1>漂移册</h1>
       <p className="muted">可核的漂移缺口，不是报表看板。</p>
       <div className="row" style={{ marginTop: "0.8rem" }}>
-        <select value={deviceId} onChange={(e) => setDeviceId(Number(e.target.value))}>{devices.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+        <select value={deviceId} onChange={(e) => setDeviceId(Number(e.target.value))}>{devices.filter((d) => d.retired !== 1).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
         <button className="primary" onClick={() => api("/漂移", { method: "POST", body: JSON.stringify({ device_id: deviceId, gap_ms: 1200, note: "巡检发现" }) }).then(load).catch((e) => setErr(String(e.message || e)))}>登记漂移</button>
       </div>
       <table style={{ marginTop: "1rem" }}>

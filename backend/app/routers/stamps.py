@@ -1,8 +1,8 @@
 from __future__ import annotations
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import ensure_device_writable, now_iso, row_to_dict
 
 router = APIRouter(tags=["在途写戳"])
 
@@ -21,9 +21,8 @@ def list_stamps():
 @router.post("/写戳")
 def write_stamp(body: StampWrite):
     with db() as conn:
-        d = conn.execute("SELECT * FROM devices WHERE id=?", (body.device_id,)).fetchone()
-        if not d:
-            raise HTTPException(404, "设备不存在")
+        # 退役设备不得再写新戳：统一 409；旧戳仍可在 GET /写戳 与设备旁读中核宿主
+        d = ensure_device_writable(conn, body.device_id)
         rules = conn.execute("SELECT * FROM clock_rules WHERE id=1").fetchone()
         ticket = conn.execute(
             "SELECT * FROM sync_tickets WHERE device_id=? AND status='在途' ORDER BY id DESC LIMIT 1",

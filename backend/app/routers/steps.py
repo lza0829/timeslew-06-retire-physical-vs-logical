@@ -1,7 +1,7 @@
 from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from app.db import db
-from app.services.common import now_iso, row_to_dict
+from app.services.common import ensure_device_writable, now_iso, row_to_dict
 
 router = APIRouter(tags=["拨表轨"])
 
@@ -22,7 +22,7 @@ def run_step(ticket_id: int):
             raise HTTPException(409, "校时单不在途")
         if t["mode"] != "步进":
             raise HTTPException(409, "本单不是步进模式")
-        d = conn.execute("SELECT * FROM devices WHERE id=?", (t["device_id"],)).fetchone()
+        d = ensure_device_writable(conn, t["device_id"])
         before = d["local_ms"]
         after = t["target_ms"]
         conn.execute("UPDATE devices SET local_ms=?, drift_ppm=? WHERE id=?", (after, 0, d["id"]))
